@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام المراقبة الذكي لصحة النباتات - عرض مشروع IoT</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #070d14;
+      --card-bg: #0f1924;
+      --border-color: #1e2f42;
+      --accent-green: #10b981;
+      --accent-cyan: #06b6d4;
+      --accent-amber: #f59e0b;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background-color: var(--bg-dark);
+      color: #f1f5f9;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    /* شبكة خلفية هندسية */
+    .tech-grid {
+      background-size: 40px 40px;
+      background-image: 
+        linear-gradient(to right, rgba(16, 185, 129, 0.04) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(6, 182, 212, 0.04) 1px, transparent 1px);
+    }
+
+    /* حركات الانتقال بين السلايدات */
+    .slide {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      transform: translateY(18px) scale(0.985);
+      pointer-events: none;
+      transition: all 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 4.5rem 2rem 5rem 2rem;
+    }
+
+    @media (min-width: 768px) {
+      .slide {
+        padding: 4.5rem 4rem 5rem 4rem;
+      }
+    }
+
+    .slide.active {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    /* شريط التمرير المخصص */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a111a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1e3a5f;
+      border-radius: 3px;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 15px rgba(16, 185, 129, 0.15); }
+      50% { box-shadow: 0 0 28px rgba(16, 185, 129, 0.35); }
+    }
+
+    .glow-card {
+      animation: pulseGlow 4s infinite ease-in-out;
+    }
+
+    /* شريط السحب التفاعلي للرطوبة (LTR ليتوافق مع 0% إلى 100%) */
+    input[type=range] {
+      -webkit-appearance: none;
+      appearance: none;
+      direction: ltr;
+      background: transparent;
+      --slider-color: #10b981;
+      --slider-glow: rgba(16, 185, 129, 0.8);
+      --slider-pct: 55%;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 22px;
+      width: 22px;
+      border-radius: 50%;
+      background: var(--slider-color);
+      cursor: pointer;
+      margin-top: -8px;
+      box-shadow: 0 0 12px var(--slider-glow);
+      border: 2px solid #fff;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    input[type=range]::-moz-range-thumb {
+      height: 22px;
+      width: 22px;
+      border-radius: 50%;
+      background: var(--slider-color);
+      cursor: pointer;
+      box-shadow: 0 0 12px var(--slider-glow);
+      border: 2px solid #fff;
+      transition: background-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 6px;
+      cursor: pointer;
+      background: linear-gradient(to right, var(--slider-color) 0%, var(--slider-color) var(--slider-pct), #1e2f42 var(--slider-pct), #1e2f42 100%);
+      border-radius: 999px;
+    }
+    input[type=range]::-moz-range-track {
+      width: 100%;
+      height: 6px;
+      cursor: pointer;
+      background: linear-gradient(to right, var(--slider-color) 0%, var(--slider-color) var(--slider-pct), #1e2f42 var(--slider-pct), #1e2f42 100%);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="tech-grid h-screen w-screen relative">
+
+  <!-- الشريط العلوي -->
+  <header class="fixed top-0 left-0 right-0 z-30 flex items-center justify-between px-4 md:px-8 py-3.5 bg-[#070d14]/85 backdrop-blur-md border-b border-slate-800/70">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 22v-9m0 0c-3.5 0-6-2.5-6-6 3.5 0 6 2.5 6 6zm0 0c3.5 0 6-2.5 6-6-3.5 0-6 2.5-6 6z"/>
+        </svg>
+      </div>
+      <div>
+        <span class="text-[11px] font-mono-code text-emerald-400 font-semibold tracking-wider uppercase block">عرض مشروع مادة IoT</span>
+        <h1 class="text-xs md:text-sm font-bold text-slate-200">نظام المراقبة الذكي لصحة النباتات والبيئة</h1>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <span id="slideCounter" class="text-xs font-mono-code bg-slate-800/90 text-emerald-400 px-3 py-1 rounded-full border border-slate-700">
+        Slide 1 / 10
+      </span>
+      <button onclick="toggleOverview()" title="عرض جميع الشرائح (G)" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+      </button>
+      <button onclick="toggleFullscreen()" title="ملء الشاشة (F)" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- شريط التقدم -->
+  <div class="fixed top-[61px] left-0 right-0 h-1 bg-slate-900 z-30">
+    <div id="progressBar" class="h-full bg-gradient-to-l from-emerald-400 to-cyan-500 transition-all duration-300" style="width: 10%;"></div>
+  </div>
+
+  <!-- ==================== حاوية السلايدات ==================== -->
+  <main id="slidesContainer" class="relative w-full h-full overflow-y-auto">
+
+    <!-- SLIDE 1: TITLE -->
+    <section class="slide active" data-title="مقدمة المشروع وفريق العمل" data-notes="أهلاً بحضرتك يا دكتور هاني، وأهلاً بالباشمهندسة مها. النهاردة بنقدم مشروعنا لمادة الـ IoT وهو نظام المراقبة الذكي لصحة النباتات والبيئة باستخدام ESP32. المشروع بيركز مش بس على قراءة السنسورات، لكن كمان على حماية الهاردوير من التآكل، توفير الطاقة بأكتر من 99% عبر وضع النوم العميق، وتقديم تنبيهات ذكية غير مزعجة.">
+      <div class="max-w-5xl mx-auto text-center">
+        <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs sm:text-sm font-semibold mb-5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span>إنترنت الأشياء والأنظمة المدمجة (IoT &amp; Embedded Systems)</span>
+        </div>
+        <h1 class="text-3xl sm:text-5xl md:text-6xl font-black text-white leading-tight mb-4">
+          نظام المراقبة الذكي لصحة النباتات
+          <span class="block text-transparent bg-clip-text bg-gradient-to-l from-emerald-400 to-cyan-400 mt-2 text-2xl sm:text-4xl md:text-5xl font-mono-code">
+            Smart Plant Health &amp; Environmental Monitoring
+          </span>
+        </h1>
+        <p class="text-slate-400 text-sm sm:text-base md:text-lg max-w-3xl mx-auto mb-8 leading-relaxed">
+          معمارية متكاملة تجمع بين الاستشعار البيئي الدقيق، إدارة الطاقة عبر وضع النوم العميق (<span class="font-mono-code text-cyan-400">Deep Sleep</span>)، التخزين السحابي اللحظي، والتنبيهات التفاعلية الذكية.
+        </p>
+
+        <!-- بيانات المادة والإشراف -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 max-w-4xl mx-auto text-right mb-3.5">
+          <div class="bg-[#0f1924] border border-slate-800 p-4 rounded-xl">
+            <span class="text-[11px] font-mono-code text-slate-500 uppercase tracking-wider block mb-1">المادة (Course)</span>
+            <span class="text-base font-bold text-emerald-400 font-mono-code">IoT</span>
+          </div>
+          <div class="bg-[#0f1924] border border-slate-800 p-4 rounded-xl">
+            <span class="text-[11px] font-mono-code text-slate-500 uppercase tracking-wider block mb-1">تحت إشراف (Supervisor)</span>
+            <span class="text-base font-bold text-slate-100">د. هاني ح. أحمد <span class="text-xs font-mono-code text-slate-400 block sm:inline">(Dr. Hany H. Ahmad)</span></span>
+          </div>
+          <div class="bg-[#0f1924] border border-slate-800 p-4 rounded-xl">
+            <span class="text-[11px] font-mono-code text-slate-500 uppercase tracking-wider block mb-1">الهيئة المعاونة (TA)</span>
+            <span class="text-base font-bold text-cyan-400">م. مها <span class="text-xs font-mono-code text-slate-400">(Eng. Maha)</span></span>
+          </div>
+        </div>
+
+        <!-- أعضاء الفريق -->
+        <div class="bg-[#0f1924] border border-slate-800 p-4 rounded-xl max-w-4xl mx-auto text-right">
+          <span class="text-[11px] font-mono-code text-slate-500 uppercase tracking-wider block mb-2.5">أعضاء فريق العمل (Team Members)</span>
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+            <div class="bg-[#070d14] border border-slate-800/80 px-3 py-2 rounded-lg text-xs sm:text-sm font-bold text-emerald-300 text-center">
+              محمد جهاد
+            </div>
+            <div class="bg-[#070d14] border border-slate-800/80 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-200 text-center">
+              أحمد محمد
+            </div>
+            <div class="bg-[#070d14] border border-slate-800/80 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-200 text-center">
+              محمد عزت
+            </div>
+            <div class="bg-[#070d14] border border-slate-800/80 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-200 text-center">
+              محمد طه
+            </div>
+            <div class="bg-[#070d14] border border-slate-800/80 px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-200 text-center col-span-2 sm:col-span-1">
+              محمد سعد
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: PROBLEM STATEMENT -->
+    <section class="slide" data-title="المشكلة والدوافع" data-notes="في البداية حددنا 4 مشاكل هندسية رئيسية في أنظمة متابعة النباتات التقليدية: أولاً الري العشوائي اللي بيؤدي لتعفن الجذور، ثانياً تكرار الإشعارات المزعجة كل بضع ثوانٍ، ثالثاً استنزاف البطارية بسبب تشغيل الواي فاي باستمرار، ورابعاً تآكل وأكسدة حساس التربة بسبب توصيله بالكهرباء بشكل دائم.">
+      <div class="max-w-5xl mx-auto w-full">
+        <div class="mb-8">
+          <span class="text-emerald-400 font-mono-code text-xs uppercase tracking-widest">01 // Problem Statement</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">التحديات الرئيسية في أنظمة رعاية النباتات التقليدية</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="bg-[#0f1924] border border-slate-800 hover:border-rose-500/40 p-6 rounded-2xl transition">
+            <div class="w-11 h-11 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 flex items-center justify-center mb-4">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707"/></svg>
+            </div>
+            <h3 class="text-lg font-bold text-white mb-2">الري العشوائي وتعفن الجذور</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              الاعتماد على التقدير الشخصي يؤدي إما إلى جفاف النبات أو الإفراط في الري، مما يسبب نقص الأكسجين و<strong class="text-slate-200">تعفن الجذور</strong>.
+            </p>
+          </div>
+
+          <div class="bg-[#0f1924] border border-slate-800 hover:border-amber-500/40 p-6 rounded-2xl transition">
+            <div class="w-11 h-11 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400 flex items-center justify-center mb-4">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+            </div>
+            <h3 class="text-lg font-bold text-white mb-2">إزعاج الإشعارات المتكررة (Alert Spam)</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              الأنظمة البسيطة ترسل تنبيهاً كل بضع ثوانٍ طالما التربة جافة، مما يجعل المستخدم يتجاهل التنبيهات أو يغلق النظام.
+            </p>
+          </div>
+
+          <div class="bg-[#0f1924] border border-slate-800 hover:border-cyan-500/40 p-6 rounded-2xl transition">
+            <div class="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400 flex items-center justify-center mb-4">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            </div>
+            <h3 class="text-lg font-bold text-white mb-2">استنزاف الطاقة في التشغيل المستمر</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              إبقاء معالج الـ ESP32 وشريحة الـ Wi-Fi في وضع العمل الدائم يستهلك تياراً عالياً (<span class="font-mono-code text-cyan-300">80–160 mA</span>)، مما يفرغ البطاريات سريعاً.
+            </p>
+          </div>
+
+          <div class="bg-[#0f1924] border border-slate-800 hover:border-emerald-500/40 p-6 rounded-2xl transition">
+            <div class="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mb-4">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </div>
+            <h3 class="text-lg font-bold text-white mb-2">تآكل وأكسدة حساس التربة</h3>
+            <p class="text-slate-400 text-sm leading-relaxed">
+              تغذية حساس التربة بالكهرباء بشكل مستمر داخل وسط رطب تسرّع من عملية <strong class="text-slate-200">التحليل الكهربائي (Electrolysis)</strong> وتلف الحساس.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: SYSTEM ARCHITECTURE (3 CARDS SIDE-BY-SIDE RTL) -->
+    <section class="slide" data-title="معمارية النظام وتدفق البيانات" data-notes="هنا بنوضح رحلة البيانات عبر 3 مراحل متتالية: المرحلة الأولى هي طبقة الاستشعار لقراءة حرارة ورطوبة الجو ورطوبة التربة، المرحلة الثانية هي المعالجة على الـ ESP32 ومعايرة القراءات وحفظ الحالة في ذاكرة الـ RTC أثناء النوم، والمرحلة الثالثة هي الرفع السحابي على InfluxDB وإرسال التنبيهات.">
+      <div class="max-w-6xl mx-auto w-full">
+        <div class="mb-8 text-center">
+          <span class="text-emerald-400 font-mono-code text-xs uppercase tracking-widest">02 // System Architecture</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">معمارية النظام وتدفق البيانات (End-to-End Flow)</h2>
+        </div>
+
+        <div class="bg-[#0b131d] border border-slate-800 p-6 rounded-3xl">
+          <div class="flex flex-col md:flex-row items-stretch justify-between gap-3">
+            
+            <!-- المرحلة 1 -->
+            <div class="flex-1 min-w-0 bg-[#0f1924] border border-emerald-500/40 p-5 rounded-2xl flex flex-col justify-between glow-card">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-[11px] font-mono-code text-emerald-400 font-bold">1. SENSING LAYER</span>
+                  <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.14 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/></svg>
+                </div>
+                <h3 class="text-base font-bold text-white mb-2">طبقة الاستشعار</h3>
+              </div>
+              <ul class="text-xs text-slate-300 space-y-2">
+                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span><strong>DHT11:</strong> حرارة ورطوبة الجو</span></li>
+                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span><strong>Soil Sensor:</strong> رطوبة التربة (ADC 12-bit)</span></li>
+              </ul>
+            </div>
+
+            <!-- سهم 1 (يشير لليسار في RTL) -->
+            <div class="flex items-center justify-center text-emerald-400 shrink-0 py-1 md:py-0">
+              <svg class="w-6 h-6 hidden md:block" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+              <svg class="w-6 h-6 md:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+            </div>
+
+            <!-- المرحلة 2 -->
+            <div class="flex-1 min-w-0 bg-[#0f1924] border border-cyan-500/40 p-5 rounded-2xl flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-[11px] font-mono-code text-cyan-400 font-bold">2. EDGE &amp; POWER</span>
+                  <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/></svg>
+                </div>
+                <h3 class="text-base font-bold text-white mb-2">المعالجة وإدارة الطاقة</h3>
+              </div>
+              <ul class="text-xs text-slate-300 space-y-2">
+                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span><span>معايرة القراءات لنسبة <code class="font-mono-code text-cyan-300">0–100%</code></span></li>
+                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span><span><strong>Deep Sleep</strong> + حفظ الحالة في RTC</span></li>
+              </ul>
+            </div>
+
+            <!-- سهم 2 (يشير لليسار في RTL) -->
+            <div class="flex items-center justify-center text-cyan-400 shrink-0 py-1 md:py-0">
+              <svg class="w-6 h-6 hidden md:block" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+              <svg class="w-6 h-6 md:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+            </div>
+
+            <!-- المرحلة 3 -->
+            <div class="flex-1 min-w-0 bg-[#0f1924] border border-indigo-500/40 p-5 rounded-2xl flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-[11px] font-mono-code text-indigo-400 font-bold">3. CLOUD &amp; ALERTS</span>
+                  <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+                </div>
+                <h3 class="text-base font-bold text-white mb-2">السحابة والتنبيهات</h3>
+              </div>
+              <ul class="text-xs text-slate-300 space-y-2">
+                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span><span><strong>InfluxDB Cloud:</strong> تخزين لحظي</span></li>
+                <li class="flex items-center gap-2"><span class="w-1.5 h-1.5 rounded-full bg-indigo-400"></span><span><strong>Telegram / ntfy / Gmail SMTP</strong></span></li>
+              </ul>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: HARDWARE & SENSOR PROTECTION -->
+    <section class="slide" data-title="الهاردوير وحماية الحساس من التآكل" data-notes="دي نقطة هندسية مهمة في تصميم الهاردوير: بدل ما نوصل حساس التربة على 3.3V بشكل دائم ويتآكل، وصلناه على GPIO 27 بحيث يشتغل 200 مللي ثانية فقط وقت القراءة ويفصل تماماً، فبيشتغل بأقل من 0.7% من الوقت وبياخد متوسط 10 قراءات متتالية لتنقية الإشارة.">
+      <div class="max-w-5xl mx-auto w-full">
+        <div class="mb-6">
+          <span class="text-emerald-400 font-mono-code text-xs uppercase tracking-widest">03 // Hardware &amp; Protection</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">مكونات الهاردوير وحماية الحساس من التآكل</h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <!-- جدول التوصيلات -->
+          <div class="lg:col-span-7 bg-[#0f1924] border border-slate-800 rounded-2xl p-5 flex flex-col justify-between">
+            <div>
+              <h3 class="text-base font-bold text-white mb-4 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span>خريطة التوصيلات (<span class="font-mono-code">ESP32 Pinout Mapping</span>)</span>
+              </h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-right text-xs sm:text-sm">
+                  <thead>
+                    <tr class="border-b border-slate-800 text-slate-400">
+                      <th class="pb-3">المكون (Component)</th>
+                      <th class="pb-3">المنفذ (ESP32 Pin)</th>
+                      <th class="pb-3">نوع الإشارة</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-800/60">
+                    <tr>
+                      <td class="py-3 font-semibold text-white">DHT11 (حرارة ورطوبة الجو)</td>
+                      <td class="py-3 font-mono-code text-cyan-400">GPIO 4</td>
+                      <td class="py-3 text-slate-400 font-mono-code text-xs">Digital Single-Wire</td>
+                    </tr>
+                    <tr>
+                      <td class="py-3 font-semibold text-white">Soil Moisture (قراءة الرطوبة)</td>
+                      <td class="py-3 font-mono-code text-emerald-400">GPIO 34 (ADC1)</td>
+                      <td class="py-3 text-slate-400 font-mono-code text-xs">Analog Input (10x Averaged)</td>
+                    </tr>
+                    <tr>
+                      <td class="py-3 font-semibold text-white">Soil Moisture (تغذية الطاقة)</td>
+                      <td class="py-3 font-mono-code text-amber-400">GPIO 27 (Output)</td>
+                      <td class="py-3 text-slate-400 font-mono-code text-xs">Switched Power Control</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="mt-4 bg-[#070d14] p-3.5 rounded-xl border border-slate-800 font-mono-code text-xs text-slate-300 leading-relaxed">
+              <span class="text-slate-500">// Multi-sampling noise filter in readSoilRaw():</span><br>
+              <span class="text-cyan-400">digitalWrite</span>(SOIL_POWER_PIN, HIGH); <span class="text-amber-300">delay</span>(100);<br>
+              <span class="text-purple-400">for</span>(<span class="text-cyan-400">int</span> i=0; i&lt;10; i++) sum += <span class="text-emerald-400">analogRead</span>(34);<br>
+              <span class="text-cyan-400">digitalWrite</span>(SOIL_POWER_PIN, LOW);
+            </div>
+          </div>
+
+          <!-- ميزة حماية الحساس -->
+          <div class="lg:col-span-5 bg-gradient-to-b from-emerald-950/40 to-[#0f1924] border border-emerald-500/40 rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <span class="inline-block px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-mono-code font-bold mb-3">
+                ENGINEERING HIGHLIGHT
+              </span>
+              <h3 class="text-xl font-extrabold text-white mb-3">منع التحليل الكهربائي والأكسدة (Anti-Corrosion)</h3>
+              <p class="text-slate-300 text-sm leading-relaxed mb-4">
+                بدلاً من توصيل حساس التربة بـ <span class="font-mono-code text-cyan-400">3.3V</span> بشكل دائم، قمنا بتغذيته عبر <span class="font-mono-code text-amber-400">GPIO 27</span> بحيث يعمل لمدة <strong>200 مللي ثانية فقط</strong> أثناء أخذ القراءة ثم يُفصل تماماً.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-4 border-t border-emerald-500/20">
+              <div class="bg-[#070d14]/80 p-3 rounded-xl text-center">
+                <span class="text-xs text-slate-400 block">نسبة تشغيل الحساس</span>
+                <span class="text-lg font-extrabold text-emerald-400 font-mono-code">&lt; 0.7% Duty</span>
+              </div>
+              <div class="bg-[#070d14]/80 p-3 rounded-xl text-center">
+                <span class="text-xs text-slate-400 block">فلترة الإشارة</span>
+                <span class="text-lg font-extrabold text-cyan-400 font-mono-code">10x Samples</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: INTERACTIVE HYSTERESIS & ANTI-SPAM DEMO -->
+    <section class="slide" data-title="منطق منع التكرار (Hysteresis)" data-notes="لمنع إزعاج المستخدم بالرسائل المتكررة، طبقنا منطق الـ Hysteresis بفجوة 10%: لما الرطوبة تنزل تحت 30% النظام بيبعت تنبيه مرة واحدة بس ويقفل المتغير waterAlertSent على true. ومهما القراءة اتذبذبت بين 30% و 39% مش بيبعت تاني غير لما النبات يتسقي وتعدي 40%.">
+      <div class="max-w-5xl mx-auto w-full">
+        <div class="mb-6">
+          <span class="text-emerald-400 font-mono-code text-xs uppercase tracking-widest">04 // Smart Software Logic</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">منع تكرار الإشعارات باستخدام <span class="text-cyan-400 font-mono-code">Hysteresis</span></h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- المحاكي التفاعلي -->
+          <div class="lg:col-span-7 bg-[#0f1924] border border-slate-700 p-6 rounded-2xl shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+              <span class="text-sm font-bold text-slate-300">محاكاة حية لرطوبة التربة (اسحب المؤشر):</span>
+              <span id="moistureValueDisplay" class="text-2xl font-black font-mono-code text-emerald-400 transition-colors duration-200">55%</span>
+            </div>
+
+            <input id="moistureSlider" type="range" min="0" max="100" value="55" class="w-full mb-3" oninput="updateHysteresisDemo(this.value)">
+            
+            <div class="flex justify-between text-xs font-mono-code text-slate-500 mb-6" dir="ltr">
+              <span>0% (Dry)</span>
+              <span class="text-rose-400 font-bold">30% Alert Trigger</span>
+              <span class="text-emerald-400 font-bold">40% Reset</span>
+              <span>100% (Wet)</span>
+            </div>
+
+            <!-- صندوق الحالة المباشر -->
+            <div id="demoStatusCard" class="p-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 transition-all">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <span id="demoStatusTitle" class="font-bold text-emerald-300 text-sm sm:text-base">الحالة: التربة مروية ومستقرة</span>
+                <span id="demoFlagBadge" class="font-mono-code text-xs px-2.5 py-1 rounded bg-slate-900 text-emerald-400 border border-emerald-500/30">
+                  waterAlertSent = false
+                </span>
+              </div>
+              <p id="demoStatusDesc" class="text-xs text-slate-300 leading-relaxed">
+                تنبيهات الطوارئ متوقفة. النظام يرسل تقارير متابعة ذكية حسب الطقس كل 10 دقائق فقط.
+              </p>
+            </div>
+          </div>
+
+          <!-- بطاقات الشرح -->
+          <div class="lg:col-span-5 space-y-3.5">
+            <div class="bg-[#0f1924] border border-slate-800 p-4 rounded-xl">
+              <h4 class="font-bold text-rose-400 text-sm mb-1">1. عتبة التنبيه (<span class="font-mono-code">&lt; 30%</span>)</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                عند هبوط الرطوبة عن 30% لأول مرة، يُرسل التنبيه عبر القنوات الثلاث ويُقفل المتغير <span class="font-mono-code text-slate-200">waterAlertSent = true</span>.
+              </p>
+            </div>
+
+            <div class="bg-[#0f1924] border border-slate-800 p-4 rounded-xl">
+              <h4 class="font-bold text-amber-400 text-sm mb-1">2. المنطقة العازلة (<span class="font-mono-code">30% – 39%</span>)</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                فجوة عازلة بنسبة 10% تمنع تذبذب الحالة وإرسال رسائل متكررة مزعجة عند اقتراب القراءة من الحد الحرج.
+              </p>
+            </div>
+
+            <div class="bg-[#0f1924] border border-slate-800 p-4 rounded-xl">
+              <h4 class="font-bold text-emerald-400 text-sm mb-1">3. إعادة التصفير (<span class="font-mono-code">&ge; 40%</span>)</h4>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                بمجرد ري النبات وارتفاع الرطوبة فوق 40%، يعود القفل إلى <span class="font-mono-code text-emerald-300">false</span> استعداداً للدورة القادمة.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: DEEP SLEEP CONCEPT & POWER COMPARISON -->
+    <section class="slide" data-title="مفهوم Deep Sleep وتوفير الطاقة" data-notes="عشان النظام يقدر يشتغل ببطارية لفترات طويلة، استبدلنا دالة delay() بوضع النوم العميق Deep Sleep. في الوضع العادي الـ ESP32 بيستهلك من 80 لـ 160 مللي أمبير، لكن في الـ Deep Sleep بيفصل المعالج والواي فاي والرامات وبيسيب وحدة الـ RTC بس صاحية، فينزل الاستهلاك لـ 10 إلى 150 ميكروأمبير بتوفير يتخطى 99%.">
+      <div class="max-w-5xl mx-auto w-full">
+        <div class="mb-6">
+          <span class="text-emerald-400 font-mono-code text-xs uppercase tracking-widest">05 // Power Optimization</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">مفهوم <span class="text-cyan-400 font-mono-code">Deep Sleep</span> ومقارنة استهلاك الطاقة</h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+          <!-- المفهوم ودورة التشغيل -->
+          <div class="lg:col-span-6 bg-[#0f1924] border border-slate-800 p-6 rounded-2xl flex flex-col justify-between">
+            <div>
+              <h3 class="text-lg font-bold text-white mb-3 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+                <span>ماذا يحدث أثناء النوم العميق؟</span>
+              </h3>
+              <p class="text-sm text-slate-300 leading-relaxed mb-4">
+                بدلاً من إبقاء المعالج وشريحة الواي فاي في وضع انتظار (<span class="font-mono-code text-rose-400">delay()</span>)، يقوم وضع <span class="font-mono-code text-cyan-400">Deep Sleep</span> بفصل الطاقة عن المعالج والـ Wi-Fi والرامات، ويبقي وحدة <strong class="text-emerald-400">RTC</strong> فقط تعمل كمؤقت لإيقاظ الشريحة.
+              </p>
+            </div>
+
+            <!-- دورة التنفيذ -->
+            <div class="bg-[#070d14] border border-slate-800 p-4 rounded-xl">
+              <span class="text-xs font-mono-code text-slate-400 block mb-3">DEEP SLEEP EXECUTION CYCLE:</span>
+              <div class="grid grid-cols-4 text-[11px] font-bold text-center gap-1.5">
+                <div class="bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 py-2.5 px-1 rounded-lg">1. استيقاظ</div>
+                <div class="bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 py-2.5 px-1 rounded-lg">2. قراءة وإرسال</div>
+                <div class="bg-amber-500/10 border border-amber-500/30 text-amber-300 py-2.5 px-1 rounded-lg">3. ضبط المنبه</div>
+                <div class="bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 py-2.5 px-1 rounded-lg">4. نوم عميق</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- مقارنة استهلاك التيار -->
+          <div class="lg:col-span-6 bg-[#0f1924] border border-slate-800 p-6 rounded-2xl flex flex-col justify-between">
+            <div>
+              <h3 class="text-lg font-bold text-white mb-5">مقارنة استهلاك التيار (<span class="font-mono-code text-sm">Current Draw</span>)</h3>
+              
+              <div class="space-y-5">
+                <div>
+                  <div class="flex justify-between text-xs sm:text-sm mb-1.5">
+                    <span class="text-slate-300">الوضع العادي (<span class="font-mono-code text-xs">Wi-Fi + delay()</span>)</span>
+                    <span class="font-mono-code font-bold text-rose-400">80 – 160 mA</span>
+                  </div>
+                  <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div class="h-full bg-gradient-to-l from-rose-500 to-amber-500 w-[92%]"></div>
+                  </div>
+                  <span class="text-xs text-slate-500 mt-1 block">يستنزف البطاريات القياسية في بضع ساعات فقط</span>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs sm:text-sm mb-1.5">
+                    <span class="text-slate-300">وضع النوم العميق (<span class="font-mono-code text-xs">esp_deep_sleep</span>)</span>
+                    <span class="font-mono-code font-bold text-emerald-400">10 – 150 µA</span>
+                  </div>
+                  <div class="w-full h-3.5 bg-slate-800 rounded-full overflow-hidden">
+                    <div class="h-full bg-emerald-400 w-[2%]"></div>
+                  </div>
+                  <span class="text-xs text-emerald-400/80 mt-1 block">أقل بـ 1,000 مرة تقريباً من الوضع العادي</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-5 p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-300 leading-relaxed">
+              <strong>النتيجة:</strong> توفير يتجاوز <strong>99% من الطاقة</strong> أثناء فترات الانتظار، مما يجعل النظام مثالياً للعمل بالبطاريات أو الطاقة الشمسية.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: RTC SUBSYSTEM & MEMORY PERSISTENCE -->
+    <section class="slide" data-title="مكونات وحدة RTC وحفظ البيانات أثناء النوم" data-notes="تحدي الـ Deep Sleep إن الـ ESP32 لما بيصحى بيعمل Reset كامل والرامات العادية DRAM بتتمسح. فعشان نحافظ على حالة التنبيه وعداد مرات الصحيان، استغلينا وحدة الـ RTC Subsystem اللي بتتكون من 3 أجزاء رئيسية: الـ RTC Timer كمنبه، ذاكرة RTC SRAM بحجم 8KB لحفظ المتغيرات عبر RTC_DATA_ATTR، ومعالج ULP المساعد فائق التوفير.">
+      <div class="max-w-5xl mx-auto w-full">
+        <div class="mb-5">
+          <span class="text-emerald-400 font-mono-code text-xs uppercase tracking-widest">06 // RTC Subsystem &amp; Memory</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">مكونات وحدة <span class="text-cyan-400 font-mono-code">RTC</span> وحفظ البيانات أثناء النوم</h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          <!-- اليمين: تحدي الـ Reset والكود -->
+          <div class="lg:col-span-6 bg-[#0f1924] border border-slate-800 p-5 rounded-2xl flex flex-col justify-between">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-white mb-2">تحدي الـ Reset وحل <span class="text-cyan-400 font-mono-code">RTC_DATA_ATTR</span></h3>
+              <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                عند الاستيقاظ من <span class="font-mono-code text-cyan-400">Deep Sleep</span>، يقوم الـ ESP32 بإعادة تشغيل كاملة وتُمسح الرامات العادية (<span class="font-mono-code">DRAM</span>). لتجنب تكرار الإشعارات، نُخزّن المتغيرات الحيوية في ذاكرة <strong class="text-emerald-400">RTC SRAM</strong>:
+              </p>
+
+              <div class="bg-[#070d14] p-3.5 rounded-xl border border-slate-800 font-mono-code text-xs text-slate-300 space-y-1.5 leading-relaxed">
+                <span class="text-slate-500">// Persisted in 8KB RTC SRAM across Deep Sleep:</span><br>
+                <span class="text-purple-400">RTC_DATA_ATTR</span> <span class="text-cyan-400">bool</span> waterAlertSent = <span class="text-amber-400">false</span>;<br>
+                <span class="text-purple-400">RTC_DATA_ATTR</span> <span class="text-cyan-400">int</span>  bootCount = <span class="text-emerald-400">0</span>;
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+              <span>يحفظ حالة قفل التنبيه</span>
+              <span>يتتبع دورات الاستيقاظ (<span class="font-mono-code text-cyan-400">bootCount</span>)</span>
+            </div>
+          </div>
+
+          <!-- اليسار: مكونات وحدة RTC الثلاثة -->
+          <div class="lg:col-span-6 bg-[#0f1924] border border-cyan-500/30 p-5 rounded-2xl flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base sm:text-lg font-bold text-white">مكونات وحدة الـ RTC الداخلية</h3>
+                <span class="text-xs font-mono-code bg-cyan-500/15 text-cyan-400 px-2.5 py-1 rounded-full">3 Core Units</span>
+              </div>
+
+              <div class="space-y-3">
+                <!-- مكون 1 -->
+                <div class="bg-[#070d14] border border-slate-800 p-3 rounded-xl flex items-center gap-3.5">
+                  <div class="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-400 font-mono-code font-bold text-xs flex items-center justify-center shrink-0">01</div>
+                  <div>
+                    <h4 class="font-bold text-white text-sm font-mono-code">RTC Timer</h4>
+                    <p class="text-xs text-slate-400">مؤقت زمني دقيق لإيقاظ الشريحة بعد انتهاء مدة النوم.</p>
+                  </div>
+                </div>
+
+                <!-- مكون 2 -->
+                <div class="bg-[#070d14] border border-emerald-500/40 p-3 rounded-xl flex items-center gap-3.5">
+                  <div class="w-9 h-9 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 font-mono-code font-bold text-xs flex items-center justify-center shrink-0">02</div>
+                  <div>
+                    <h4 class="font-bold text-emerald-400 text-sm font-mono-code">RTC Memory (8KB SRAM)</h4>
+                    <p class="text-xs text-slate-300">ذاكرة منخفضة الطاقة تحتفظ بقيم المتغيرات أثناء النوم.</p>
+                  </div>
+                </div>
+
+                <!-- مكون 3 -->
+                <div class="bg-[#070d14] border border-slate-800 p-3 rounded-xl flex items-center gap-3.5">
+                  <div class="w-9 h-9 rounded-lg bg-purple-500/15 border border-purple-500/30 text-purple-400 font-mono-code font-bold text-xs flex items-center justify-center shrink-0">03</div>
+                  <div>
+                    <h4 class="font-bold text-white text-sm font-mono-code">ULP Co-processor</h4>
+                    <p class="text-xs text-slate-400">معالج مساعد فائق التوفير لمراقبة الحساسات دون إيقاظ المعالج الرئيسي.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: CONTEXT-AWARE TELEGRAM ENGAGEMENT -->
+    <section class="slide" data-title="تقارير المتابعة التفاعلية على تيليجرام" data-notes="كإضافة تفاعلية لتجربة المستخدم، برمجنا النظام يبعت رسالة اطمئنان دورية كل 20 دورة استيقاظ على تيليجرام بتتكيف تلقائياً مع حالة الجو (حار، معتدل، أو بارد) باستخدام مولد الأرقام العشوائية في الهاردوير esp_random().">
+      <div class="max-w-5xl mx-auto w-full">
+        <div class="mb-6">
+          <span class="text-emerald-400 font-mono-code text-xs uppercase tracking-widest">07 // Context-Aware UX</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">رسائل متابعة ذكية حسب حالة الطقس (<span class="text-sky-400">Telegram</span>)</h2>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- اختيار حالة الطقس -->
+          <div class="lg:col-span-5 space-y-3">
+            <p class="text-xs sm:text-sm text-slate-400 mb-2 leading-relaxed">
+              كل 20 دورة استيقاظ (<span class="font-mono-code text-cyan-400">bootCount % 20 == 0</span>)، يختار النظام رسالة عشوائية عبر <span class="font-mono-code text-emerald-400">esp_random()</span> تناسب درجة الحرارة المحيطة:
+            </p>
+
+            <button onclick="setWeatherPreview('hot')" id="btn-hot" class="w-full text-right p-3.5 rounded-xl border border-slate-800 bg-[#0f1924] hover:border-rose-500/50 transition flex items-center justify-between">
+              <div>
+                <span class="font-bold text-rose-400 text-sm block">حالة الجو الحار (<span class="font-mono-code">&ge; 32&deg;C</span>)</span>
+                <span class="text-xs text-slate-400">التربة مروية لكن الحرارة مرتفعة</span>
+              </div>
+              <span class="text-xs font-mono-code text-rose-400 px-2 py-0.5 rounded bg-rose-500/10">HOT</span>
+            </button>
+
+            <button onclick="setWeatherPreview('chill')" id="btn-chill" class="w-full text-right p-3.5 rounded-xl border border-emerald-500 bg-emerald-500/10 transition flex items-center justify-between">
+              <div>
+                <span class="font-bold text-emerald-400 text-sm block">حالة الجو المعتدل (<span class="font-mono-code">15&deg;C – 31&deg;C</span>)</span>
+                <span class="text-xs text-slate-300">الظروف مثالية للنمو والري</span>
+              </div>
+              <span class="text-xs font-mono-code text-emerald-400 px-2 py-0.5 rounded bg-emerald-500/15">MILD</span>
+            </button>
+
+            <button onclick="setWeatherPreview('cold')" id="btn-cold" class="w-full text-right p-3.5 rounded-xl border border-slate-800 bg-[#0f1924] hover:border-cyan-500/50 transition flex items-center justify-between">
+              <div>
+                <span class="font-bold text-cyan-400 text-sm block">حالة الجو البارد (<span class="font-mono-code">&le; 15&deg;C</span>)</span>
+                <span class="text-xs text-slate-400">انخفاض ملحوظ في درجة الحرارة</span>
+              </div>
+              <span class="text-xs font-mono-code text-cyan-400 px-2 py-0.5 rounded bg-cyan-500/10">COLD</span>
+            </button>
+          </div>
+
+          <!-- نافذة محاكاة تيليجرام -->
+          <div class="lg:col-span-7 bg-[#0b141e] border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+            <div class="bg-[#17212b] px-5 py-3.5 border-b border-slate-800 flex items-center justify-between">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-full bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-mono-code font-bold text-xs">
+                  BOT
+                </div>
+                <div>
+                  <h4 class="font-bold text-white text-sm">Smart Plant Monitor (<span class="font-mono-code text-xs">CallMeBot API</span>)</h4>
+                  <span class="text-xs text-sky-400 font-mono-code">online • ESP32 Client</span>
+                </div>
+              </div>
+              <button onclick="cycleWeatherQuote()" class="text-xs bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 px-3 py-1.5 rounded-lg border border-sky-500/30 transition">
+                رسالة أخرى
+              </button>
+            </div>
+
+            <div class="p-6 bg-[#0e1621] min-h-[210px] flex flex-col justify-end">
+              <div class="bg-[#182533] border border-slate-700/70 rounded-2xl rounded-tr-none p-4 max-w-md shadow-md">
+                <p id="tgQuoteText" class="text-sm text-white leading-relaxed mb-3">
+                  أنا مروية والجو معتدل ومثالي، كله تحت السيطرة ولا حاجة للري حالياً.
+                </p>
+                <div id="tgStatsText" class="text-xs text-slate-300 border-t border-slate-700/80 pt-2.5 space-y-1">
+                  <div>رطوبة التربة: <span class="font-mono-code text-emerald-400">64%</span></div>
+                  <div>الحرارة: <span class="font-mono-code text-cyan-400">24.5°C</span> | رطوبة الجو: <span class="font-mono-code text-cyan-400">52.0%</span></div>
+                </div>
+                <span class="text-[10px] text-slate-500 block text-left mt-2 font-mono-code">Delivered via HTTP GET • Boot #20</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: CLOUD DATABASE & MULTI-CHANNEL ALERTS -->
+    <section class="slide" data-title="التخزين السحابي وقنوات التنبيه" data-notes="كل القراءات بتتسجل لحظياً في قاعدة بيانات InfluxDB Cloud كـ Time-Series Data في 5 حقول أساسية، وفي حالة الطوارئ النظام بيبعت تنبيه متزامن عبر 3 قنوات: Telegram و ntfy.sh و Gmail SMTP المشفر.">
+      <div class="max-w-5xl mx-auto w-full">
+        <div class="mb-6">
+          <span class="text-emerald-400 font-mono-code text-xs uppercase tracking-widest">08 // Cloud &amp; Observability</span>
+          <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1">التخزين السحابي وقنوات التنبيه المتعددة</h2>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- بطاقة InfluxDB -->
+          <div class="bg-[#0f1924] border border-slate-800 p-6 rounded-2xl flex flex-col justify-between">
+            <div>
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <h3 class="text-lg font-bold text-white">قاعدة بيانات <span class="font-mono-code text-purple-300">InfluxDB Cloud</span></h3>
+                <span class="text-xs font-mono-code bg-purple-500/20 text-purple-300 px-2.5 py-1 rounded">measurement: environment</span>
+              </div>
+              <p class="text-sm text-slate-400 mb-4 leading-relaxed">
+                يتم إرسال 5 حقول بيانات (<span class="font-mono-code text-xs">Fields</span>) في كل دورة استيقاظ لبناء لوحة متابعة حية وتحليل التغيرات البيئية:
+              </p>
+              <div class="flex flex-wrap gap-2 font-mono-code text-xs mb-5">
+                <span class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-rose-400">temperature</span>
+                <span class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-cyan-400">humidity</span>
+                <span class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-amber-400">soil_raw</span>
+                <span class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-emerald-400">soil_percent</span>
+                <span class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-purple-400">boot_count</span>
+              </div>
+            </div>
+            <div class="bg-[#070d14] border border-dashed border-slate-700 rounded-xl p-4 text-center text-xs text-slate-400">
+              <strong>جاهز للعرض المباشر:</strong> تم التحقق من التكامل الفعلي مع <span class="font-mono-code">InfluxDB v2 Cloud</span> ومحاكاة <span class="font-mono-code">Wokwi</span>.
+            </div>
+          </div>
+
+          <!-- بطاقة قنوات التنبيه -->
+          <div class="bg-[#0f1924] border border-slate-800 p-6 rounded-2xl flex flex-col justify-between">
+            <div>
+              <h3 class="text-lg font-bold text-white mb-4">تكامل 3 قنوات تنبيه متزامنة</h3>
+              <div class="space-y-3">
+                <div class="p-3.5 rounded-xl bg-[#070d14] border border-slate-800 flex items-center justify-between">
+                  <div>
+                    <span class="font-bold text-sky-400 text-sm block font-mono-code">Telegram (CallMeBot API)</span>
+                    <span class="text-xs text-slate-400">تنبيهات الجفاف الفورية + تقارير الطقس الدورية</span>
+                  </div>
+                  <span class="font-mono-code text-xs text-slate-500">HTTP GET</span>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-[#070d14] border border-slate-800 flex items-center justify-between">
+                  <div>
+                    <span class="font-bold text-emerald-400 text-sm block font-mono-code">ntfy.sh Push Notifications</span>
+                    <span class="text-xs text-slate-400">إشعارات لحظية سريعة للموبايل بدون تعقيد</span>
+                  </div>
+                  <span class="font-mono-code text-xs text-slate-500">HTTP POST</span>
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-[#070d14] border border-slate-800 flex items-center justify-between">
+                  <div>
+                    <span class="font-bold text-amber-400 text-sm block font-mono-code">Gmail SMTP (ReadyMail TLS)</span>
+                    <span class="text-xs text-slate-400">رسائل بريد إلكتروني مشفرة للتوثيق الرسمي</span>
+                  </div>
+                  <span class="font-mono-code text-xs text-slate-500">Port 587 TLS</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: FUTURE WORK & CONCLUSION -->
+    <section class="slide" data-title="التطوير المستقبلي والخاتمة" data-notes="في المستقبل نقدر نطور النظام ده بسهولة لنظام ري أوتوماتيك بالكامل بإضافة مضخة مياه و Relay، وتشغيله بالطاقة الشمسية بفضل توفير الطاقة اللي حققناه بالـ Deep Sleep، بالإضافة لحساس إضاءة. شكراً لحضرتك يا دكتور وجاهزين للعرض العملي والأسئلة.">
+      <div class="max-w-5xl mx-auto w-full text-center">
+        <span class="text-emerald-400 font-mono-code text-xs uppercase tracking-widest">09 // Future Roadmap</span>
+        <h2 class="text-2xl sm:text-4xl font-extrabold text-white mt-1 mb-8">التطوير المستقبلي (Future Work) والخاتمة</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 text-right mb-10">
+          <div class="bg-[#0f1924] border border-slate-800 p-6 rounded-2xl">
+            <span class="inline-block font-mono-code text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 rounded mb-3">PHASE 01</span>
+            <h3 class="text-base font-bold text-white mb-2">الري التلقائي المغلق (Closed-Loop)</h3>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              إضافة مضخة مياه صغيرة مع <span class="font-mono-code text-cyan-400">Relay Module</span> ليقوم النظام بري النبات تلقائياً عند انخفاض الرطوبة عن 30%.
+            </p>
+          </div>
+
+          <div class="bg-[#0f1924] border border-slate-800 p-6 rounded-2xl">
+            <span class="inline-block font-mono-code text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 rounded mb-3">PHASE 02</span>
+            <h3 class="text-base font-bold text-white mb-2">التشغيل المستقل بالطاقة الشمسية</h3>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              الاستفادة من وضع <span class="font-mono-code text-emerald-400">Deep Sleep</span> لتشغيل الوحدة بالكامل في الأماكن المفتوحة ببطارية LiPo ولوح شمسي صغير.
+            </p>
+          </div>
+
+          <div class="bg-[#0f1924] border border-slate-800 p-6 rounded-2xl">
+            <span class="inline-block font-mono-code text-xs text-cyan-400 bg-cyan-500/10 border border-cyan-500/30 px-2.5 py-1 rounded mb-3">PHASE 03</span>
+            <h3 class="text-base font-bold text-white mb-2">قياس شدة الإضاءة وملفات النباتات</h3>
+            <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+              دمج حساس إضاءة <span class="font-mono-code text-amber-400">LDR / BH1750</span> لقياس تعرض النبات لضوء الشمس وتخصيص عتبات الرطوبة لكل نوع نبات.
+            </p>
+          </div>
+        </div>
+
+        <div class="inline-block bg-gradient-to-l from-emerald-500/15 to-cyan-500/15 border border-emerald-500/30 px-8 py-4 rounded-2xl">
+          <p class="text-xl font-extrabold text-white">شكراً لحسن استماعكم</p>
+          <p class="text-sm text-slate-400 mt-1">جاهزون للعرض العملي (Live Simulation Demo) والإجابة عن الأسئلة</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== نافذة سكريبت الشرح ==================== -->
+  <div id="notesDrawer" class="fixed bottom-16 left-4 right-4 md:left-6 md:right-6 max-w-4xl mx-auto bg-[#0f1924]/95 backdrop-blur-md border border-emerald-500/40 rounded-2xl p-4 shadow-2xl z-30 hidden">
+    <div class="flex items-center justify-between mb-1.5">
+      <span class="text-xs font-bold text-emerald-400">
+        ملاحظات الشرح المقترحة للمناقشة (Speaker Notes):
+      </span>
+      <button onclick="toggleNotes()" class="text-xs text-slate-400 hover:text-white font-mono-code">إغلاق [X]</button>
+    </div>
+    <p id="notesContent" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+  </div>
+
+  <!-- ==================== نافذة عرض جميع الشرائح ==================== -->
+  <div id="overviewModal" class="fixed inset-0 bg-[#070d14]/95 backdrop-blur-lg z-40 hidden p-6 md:p-8 overflow-y-auto">
+    <div class="max-w-5xl mx-auto">
+      <div class="flex items-center justify-between mb-6">
+        <h3 class="text-xl md:text-2xl font-bold text-white">نظرة عامة على السلايدات (10 Slides)</h3>
+        <button onclick="toggleOverview()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm text-white font-mono-code">إغلاق (Esc)</button>
+      </div>
+      <div id="overviewGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+    </div>
+  </div>
+
+  <!-- ==================== شريط التنقل السفلي (RTL) ==================== -->
+  <footer class="fixed bottom-0 left-0 right-0 z-30 px-4 md:px-8 py-3 bg-[#070d14]/90 backdrop-blur-md border-t border-slate-800/70 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <button onclick="prevSlide()" id="prevBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs sm:text-sm font-bold text-white transition flex items-center gap-1.5">
+        <span>&rarr;</span> السابق
+      </button>
+      <button onclick="nextSlide()" id="nextBtn" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-xs sm:text-sm font-bold text-white transition flex items-center gap-1.5">
+        التالي <span>&larr;</span>
+      </button>
+    </div>
+
+    <div class="hidden md:flex items-center gap-1.5" id="dotsContainer"></div>
+
+    <div class="flex items-center gap-3">
+      <button onclick="toggleNotes()" class="px-3.5 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-xs font-semibold text-emerald-400 border border-slate-700 transition">
+        سكريبت الشرح
+      </button>
+    </div>
+  </footer>
+
+  <script>
+    const slides = document.querySelectorAll('.slide');
+    const totalSlides = slides.length;
+    let currentSlide = 0;
+
+    // تهيئة النقاط وشبكة النظرة العامة
+    const dotsContainer = document.getElementById('dotsContainer');
+    const overviewGrid = document.getElementById('overviewGrid');
+
+    slides.forEach((slide, index) => {
+      // نقطة التنقل
+      const dot = document.createElement('button');
+      dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-700 transition-all';
+      dot.onclick = () => goToSlide(index);
+      dotsContainer.appendChild(dot);
+
+      // بطاقة النظرة العامة
+      const card = document.createElement('div');
+      card.className = 'p-4 rounded-xl bg-[#0f1924] border border-slate-800 hover:border-emerald-500 cursor-pointer transition';
+      card.innerHTML = `
+        <span class="text-xs font-mono-code text-emerald-400">SLIDE ${index + 1}</span>
+        <h4 class="font-bold text-white mt-1 text-sm">${slide.dataset.title}</h4>
+      `;
+      card.onclick = () => {
+        goToSlide(index);
+        toggleOverview();
+      };
+      overviewGrid.appendChild(card);
+    });
+
+    function updateUI() {
+      slides.forEach((s, i) => {
+        s.classList.toggle('active', i === currentSlide);
+      });
+
+      document.getElementById('slideCounter').textContent = `Slide ${currentSlide + 1} / ${totalSlides}`;
+      document.getElementById('progressBar').style.width = `${((currentSlide + 1) / totalSlides) * 100}%`;
+      document.getElementById('prevBtn').disabled = currentSlide === 0;
+      document.getElementById('nextBtn').disabled = currentSlide === totalSlides - 1;
+
+      // تحديث النقاط
+      Array.from(dotsContainer.children).forEach((dot, i) => {
+        if (i === currentSlide) {
+          dot.className = 'w-7 h-2.5 rounded-full bg-emerald-400 transition-all';
+        } else {
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-700 hover:bg-slate-500 transition-all';
+        }
+      });
+
+      // تحديث سكريبت الشرح
+      document.getElementById('notesContent').textContent = slides[currentSlide].dataset.notes || '';
+    }
+
+    function nextSlide() {
+      if (currentSlide < totalSlides - 1) {
+        currentSlide++;
+        updateUI();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide > 0) {
+        currentSlide--;
+        updateUI();
+      }
+    }
+
+    function goToSlide(index) {
+      currentSlide = index;
+      updateUI();
+    }
+
+    function toggleNotes() {
+      document.getElementById('notesDrawer').classList.toggle('hidden');
+    }
+
+    function toggleOverview() {
+      document.getElementById('overviewModal').classList.toggle('hidden');
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // التحكم بالكيبورد (متوافق مع RTL: السهم الأيسر للتالي، والسهم الأيمن للسابق)
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === ' ') {
+        e.preventDefault();
+        nextSlide();
+      }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        prevSlide();
+      }
+      if (e.key.toLowerCase() === 'g') toggleOverview();
+      if (e.key.toLowerCase() === 'f') toggleFullscreen();
+      if (e.key === 'Escape') {
+        document.getElementById('overviewModal').classList.add('hidden');
+        document.getElementById('notesDrawer').classList.add('hidden');
+      }
+    });
+
+    // ==================== منطق المحاكاة التفاعلية في السلايد 5 ====================
+    let demoAlertSent = false;
+
+    function updateHysteresisDemo(val) {
+      const moisture = parseInt(val, 10);
+      const valueDisplay = document.getElementById('moistureValueDisplay');
+      const slider = document.getElementById('moistureSlider');
+      valueDisplay.textContent = moisture + '%';
+
+      const card = document.getElementById('demoStatusCard');
+      const title = document.getElementById('demoStatusTitle');
+      const desc = document.getElementById('demoStatusDesc');
+      const badge = document.getElementById('demoFlagBadge');
+
+      let activeHex = '#10b981';
+      let activeGlow = 'rgba(16, 185, 129, 0.8)';
+
+      if (moisture < 30) {
+        activeHex = '#f43f5e';
+        activeGlow = 'rgba(244, 63, 94, 0.8)';
+        valueDisplay.className = 'text-2xl font-black font-mono-code text-rose-400 transition-colors duration-200';
+
+        if (!demoAlertSent) {
+          demoAlertSent = true;
+          card.className = 'p-4 rounded-xl border border-rose-500 bg-rose-500/15 transition-all';
+          title.className = 'font-bold text-rose-400 text-sm sm:text-base';
+          title.textContent = 'تنبيه طوارئ: رطوبة التربة منخفضة (< 30%)';
+          desc.textContent = 'تم إرسال تنبيه واحد عبر Telegram و ntfy و Gmail وتفعيل القفل لمنع تكرار الرسائل.';
+        } else {
+          card.className = 'p-4 rounded-xl border border-rose-500/60 bg-rose-500/10 transition-all';
+          title.className = 'font-bold text-rose-300 text-sm sm:text-base';
+          title.textContent = 'صامت: التربة ما زالت جافة (تم التنبيه مسبقاً)';
+          desc.textContent = 'لن يتم إرسال رسائل إضافية رغم استمرار الجفاف لأن waterAlertSent = true.';
+        }
+      } else if (moisture >= 30 && moisture < 40) {
+        activeHex = '#f59e0b';
+        activeGlow = 'rgba(245, 158, 11, 0.8)';
+        valueDisplay.className = 'text-2xl font-black font-mono-code text-amber-400 transition-colors duration-200';
+
+        if (demoAlertSent) {
+          card.className = 'p-4 rounded-xl border border-amber-500/60 bg-amber-500/10 transition-all';
+          title.className = 'font-bold text-amber-300 text-sm sm:text-base';
+          title.textContent = 'المنطقة العازلة (Hysteresis Zone: 30% - 39%)';
+          desc.textContent = 'الرطوبة بين 30% و 39%. ينتظر النظام وصولها إلى 40% لتصفير قفل التنبيه.';
+        } else {
+          card.className = 'p-4 rounded-xl border border-amber-500/40 bg-amber-500/10 transition-all';
+          title.className = 'font-bold text-amber-300 text-sm sm:text-base';
+          title.textContent = 'المنطقة العازلة: اقتراب من عتبة الخطر (30% - 39%)';
+          desc.textContent = 'القراءة في المنطقة العازلة فوق عتبة التنبيه (30%). المراقبة الطبيعية مستمرة.';
+        }
+      } else {
+        if (demoAlertSent) {
+          demoAlertSent = false;
+          activeHex = '#06b6d4';
+          activeGlow = 'rgba(6, 182, 212, 0.8)';
+          valueDisplay.className = 'text-2xl font-black font-mono-code text-cyan-400 transition-colors duration-200';
+
+          card.className = 'p-4 rounded-xl border border-cyan-500 bg-cyan-500/15 transition-all';
+          title.className = 'font-bold text-cyan-300 text-sm sm:text-base';
+          title.textContent = 'تم الري وتصفير القفل (>= 40%)';
+          desc.textContent = 'تخطت الرطوبة 40%، فعاد المتغير waterAlertSent = false وأصبح النظام جاهزاً للدورة القادمة.';
+        } else {
+          activeHex = '#10b981';
+          activeGlow = 'rgba(16, 185, 129, 0.8)';
+          valueDisplay.className = 'text-2xl font-black font-mono-code text-emerald-400 transition-colors duration-200';
+
+          card.className = 'p-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 transition-all';
+          title.className = 'font-bold text-emerald-300 text-sm sm:text-base';
+          title.textContent = 'الحالة: التربة مروية ومستقرة';
+          desc.textContent = 'تنبيهات الطوارئ متوقفة. النظام يرسل تقارير متابعة ذكية حسب الطقس كل 10 دقائق فقط.';
+        }
+      }
+
+      slider.style.setProperty('--slider-color', activeHex);
+      slider.style.setProperty('--slider-glow', activeGlow);
+      slider.style.setProperty('--slider-pct', moisture + '%');
+
+      badge.textContent = `waterAlertSent = ${demoAlertSent}`;
+      badge.className = demoAlertSent 
+        ? 'font-mono-code text-xs px-2.5 py-1 rounded bg-slate-900 text-rose-400 border border-rose-500/40'
+        : 'font-mono-code text-xs px-2.5 py-1 rounded bg-slate-900 text-emerald-400 border border-emerald-500/30';
+    }
+
+    // ==================== رسائل تيليجرام في السلايد 8 ====================
+    const weatherData = {
+      hot: {
+        temp: '34.5°C',
+        hum: '38.0%',
+        soil: '58%',
+        quotes: [
+          'رطوبة التربة جيدة ومستقرة، لكن درجة الحرارة مرتفعة (فوق 32°C)؛ يُفضل توفير ظل للنبات.',
+          'مستوى المياه ممتاز حالياً، لكن الحرارة العالية تزيد من معدل التبخر في التربة.',
+          'تم فحص الرطوبة بنجاح؛ الجذور مروية بشكل جيد رغم ارتفاع درجة حرارة الجو.'
+        ]
+      },
+      chill: {
+        temp: '24.5°C',
+        hum: '52.0%',
+        soil: '64%',
+        quotes: [
+          'أنا مروية والجو معتدل ومثالي، كله تحت السيطرة ولا حاجة للري حالياً.',
+          'تقرير الحالة: التربة مروية ودرجة الحرارة والرطوبة في النطاق المثالي للنمو.',
+          'الظروف البيئية متوازنة تماماً، لا يوجد أي إجراء مطلوب للري.'
+        ]
+      },
+      cold: {
+        temp: '12.5°C',
+        hum: '68.0%',
+        soil: '61%',
+        quotes: [
+          'رطوبة التربة كافية، لكن درجة الحرارة انخفضت تحت 15°C؛ يُنصح بإبعاد النبات عن التيارات الباردة.',
+          'مستوى الري مستقر؛ يُفضل تقليل فترات الري في الأجواء الباردة لتجنب تشبع الجذور.',
+          'تنبيه طقس بارد: استهلاك النبات للمياه ينخفض طبيعياً مع انخفاض درجة الحرارة.'
+        ]
+      }
+    };
+
+    let currentWeather = 'chill';
+    let quoteIndex = 0;
+
+    function setWeatherPreview(type) {
+      currentWeather = type;
+      quoteIndex = 0;
+
+      ['hot', 'chill', 'cold'].forEach(t => {
+        const btn = document.getElementById('btn-' + t);
+        if (t === type) {
+          btn.className = 'w-full text-right p-3.5 rounded-xl border border-emerald-500 bg-emerald-500/10 transition flex items-center justify-between';
+        } else {
+          btn.className = 'w-full text-right p-3.5 rounded-xl border border-slate-800 bg-[#0f1924] hover:border-slate-600 transition flex items-center justify-between';
+        }
+      });
+
+      renderTelegramCard();
+    }
+
+    function cycleWeatherQuote() {
+      const list = weatherData[currentWeather].quotes;
+      quoteIndex = (quoteIndex + 1) % list.length;
+      renderTelegramCard();
+    }
+
+    function renderTelegramCard() {
+      const data = weatherData[currentWeather];
+      document.getElementById('tgQuoteText').textContent = data.quotes[quoteIndex];
+      document.getElementById('tgStatsText').innerHTML = `
+        <div>رطوبة التربة: <span class="font-mono-code text-emerald-400">${data.soil}</span></div>
+        <div>الحرارة: <span class="font-mono-code text-cyan-400">${data.temp}</span> | رطوبة الجو: <span class="font-mono-code text-cyan-400">${data.hum}</span></div>
+      `;
+    }
+
+    // تشغيل التهيئة الأولية
+    updateUI();
+  </script>
+</body>
+</html>
